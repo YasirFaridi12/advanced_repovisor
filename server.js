@@ -205,4 +205,8 @@ app.post('/api/ask', async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message.slice(0, 300) }); }
 });
 
-app.listen(process.env.PORT || 3000, () => console.log(`RepoVisor running at http://localhost:${process.env.PORT || 3000}`));
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log('RepoVisor running on port ${PORT}');
+});
