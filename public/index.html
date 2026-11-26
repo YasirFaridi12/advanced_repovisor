@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepoVisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js"></script>
+<style>
+:root{--bg:#070b1a;--pn:#0f1730;--ln:#222e55;--tx:#eaf0ff;--mu:#8f9cc4;--dep:#38bdf8;--rev:#fbbf24;--bad:#ff5c7a;--ok:#34d399;--hd:#0a1022cc;--dot:#18234b;--btng:linear-gradient(135deg,#06b6d4,#8b5cf6);--btn:#7c6cf6;--sh:0 8px 30px -10px #000a}
+[data-theme=light]{--bg:#eef2fb;--pn:#fff;--ln:#d6def0;--tx:#12203a;--mu:#5a6b86;--dep:#2563eb;--rev:#d97706;--bad:#dc2626;--ok:#16a34a;--hd:#ffffffcc;--dot:#cdd6e8;--btng:linear-gradient(135deg,#2563eb,#7c3aed);--btn:#4f46e5;--sh:0 8px 30px -12px #12203a40}
+[hidden]{display:none!important}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(900px 500px at 10% -10%,#6d4aff2e,transparent),radial-gradient(800px 500px at 100% 0,#06b6d426,transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.5 'Bricolage Grotesque',system-ui,sans-serif;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--dep);outline-offset:2px}
+header{display:flex;gap:16px;align-items:center;padding:12px 22px;background:var(--hd);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:22px;letter-spacing:-.03em;background:var(--btng);-webkit-background-clip:text;background-clip:text;color:transparent}
+#f{display:flex;gap:8px;flex:1;min-width:280px;max-width:680px}
+#url{flex:1;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:13px;transition:border-color .2s,box-shadow .2s}
+#url:focus{outline:0;border-color:var(--dep);box-shadow:0 0 0 4px #38bdf826}
+.btn{background:var(--btng);color:#fff;border:0;border-radius:12px;padding:10px 20px;font-weight:600;cursor:pointer;box-shadow:0 8px 20px -8px #8b5cf6;transition:transform .15s,filter .15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.12)}.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.hr{margin-left:auto;display:flex;gap:10px;align-items:center}
+.pill{font-size:12px;border:1px solid var(--ln);border-radius:99px;padding:3px 11px;color:var(--mu)}
+.pill[data-ok=true]{color:var(--ok);border-color:var(--ok)}
+.hbtn{background:none;border:1px solid var(--ln);color:var(--tx);border-radius:99px;padding:3px 12px;cursor:pointer;font-size:12px}.hbtn:hover{border-color:var(--dep)}
+main{flex:1;display:grid;grid-template-columns:1fr 410px;min-height:0}
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+#stats{display:flex;gap:12px;padding:16px 22px 12px;flex-wrap:wrap}
+#stats div{display:flex;flex-direction:column;background:color-mix(in srgb,var(--pn) 80%,transparent);backdrop-filter:blur(10px);border:1px solid var(--ln);border-top:3px solid var(--a,var(--dep));border-radius:14px;padding:8px 18px;box-shadow:var(--sh);min-width:104px;animation:rise .55s both}
+#stats div:nth-child(1){--a:#22d3ee}#stats div:nth-child(2){--a:#a78bfa;animation-delay:.07s}#stats div:nth-child(3){--a:#ff5c7a;animation-delay:.14s}#stats div:nth-child(4){--a:#34d399;animation-delay:.21s}#stats div:nth-child(5){--a:#fbbf24;animation-delay:.28s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+#stats b{font-size:24px;line-height:1.15;background:linear-gradient(135deg,var(--tx),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}#stats span{color:var(--mu);font-size:12px}
+.bar{display:flex;gap:10px;align-items:center;padding:0 22px 12px;flex-wrap:wrap}
+.seg{display:flex;background:var(--pn);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.seg button{background:none;border:0;padding:7px 16px;cursor:pointer;color:var(--mu);font-weight:600;transition:background .2s,color .2s}.seg button.on{background:var(--btng);color:#fff}
+.bar select,.bar input[type=search]{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:7px 11px}
+.bar label{color:var(--mu);display:flex;gap:5px;align-items:center;cursor:pointer}
+.ghost{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:7px 15px;cursor:pointer;font-weight:600}.ghost:hover{border-color:var(--dep)}
+.cv{position:relative;flex:1;min-height:440px;margin:0 22px 18px;border:1px solid var(--ln);border-radius:18px;overflow:hidden;background:radial-gradient(circle,var(--dot) 1px,transparent 1.3px) 0 0/24px 24px,radial-gradient(70% 70% at 50% 40%,color-mix(in srgb,var(--pn) 70%,var(--bg)),var(--bg));box-shadow:var(--sh)}
+#cy{position:absolute;inset:0}
+#legend{position:absolute;left:14px;bottom:14px;background:color-mix(in srgb,var(--pn) 85%,transparent);backdrop-filter:blur(10px);border:1px solid var(--ln);border-radius:14px;padding:10px 14px;font-size:12px;max-width:260px;display:none;box-shadow:var(--sh)}
+#legend div{display:flex;gap:8px;align-items:center;margin:3px 0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+#tip{position:absolute;display:none;pointer-events:none;z-index:6;background:color-mix(in srgb,var(--pn) 92%,transparent);backdrop-filter:blur(10px);border:1px solid var(--ln);border-radius:12px;padding:8px 12px;font-size:12px;max-width:240px;box-shadow:var(--sh);overflow-wrap:anywhere}
+#empty,#busy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:14px}
+#empty{isolation:isolate}
+#empty::before{content:"";position:absolute;inset:-20%;z-index:-1;background:radial-gradient(40% 40% at 25% 30%,#8b5cf655,transparent),radial-gradient(35% 35% at 75% 35%,#06b6d444,transparent),radial-gradient(40% 40% at 55% 85%,#f472b633,transparent);filter:blur(30px);animation:aur 14s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translate(4%,3%) scale(1.15) rotate(8deg)}}
+#busy{background:color-mix(in srgb,var(--bg) 88%,transparent);font-size:15px;z-index:5}#busy.err{color:var(--bad);font-weight:600}
+.spin{width:34px;height:34px;border:3px solid var(--ln);border-top-color:var(--dep);border-right-color:#a78bfa;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.hero .fl{stroke-dasharray:5 6;animation:fl 1.2s linear infinite}@keyframes fl{to{stroke-dashoffset:-22}}
+.hero .pu{animation:pu 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pu{50%{transform:scale(1.35);opacity:.7}}
+#empty h2{font-size:44px;line-height:1.05;margin:0;letter-spacing:-.04em;max-width:600px;background:linear-gradient(120deg,var(--tx) 30%,var(--dep) 65%,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+#empty p{color:var(--mu);max-width:490px;margin:0;font-size:15px}
+.feat{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.feat div{text-align:left;border-left:3px solid var(--c);padding:2px 12px;max-width:180px;font-size:13px;color:var(--mu)}.feat b{display:block;color:var(--tx)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{background:color-mix(in srgb,var(--pn) 85%,transparent);border:1px solid var(--ln);border-radius:99px;padding:6px 14px;cursor:pointer;font-size:13px;transition:transform .15s,border-color .15s}
+.chip:hover{border-color:var(--dep);color:var(--dep);transform:translateY(-2px)}
+aside{border-left:1px solid var(--ln);background:color-mix(in srgb,var(--pn) 82%,transparent);backdrop-filter:blur(16px);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--ln)}
+#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:13px 4px;cursor:pointer;color:var(--mu);font-weight:600;transition:color .2s}
+#tabs button.on{color:var(--tx);border-image:var(--btng) 1}
+.pane{display:none;flex:1;overflow:auto;padding:16px 18px;min-height:0}.pane.on{display:block;animation:rise .35s both}
+#p-ask.on{display:flex;flex-direction:column;gap:10px}
+h3{margin:0 0 6px;font-size:17px}h4{margin:16px 0 6px;font-size:13px;color:var(--mu);font-weight:600}
+.mono,code{font-family:'JetBrains Mono',monospace;font-size:12px}
+code{background:var(--bg);padding:1px 5px;border-radius:4px}
+pre{background:var(--bg);padding:10px;border-radius:10px;overflow:auto;font-size:12px}
+.mu{color:var(--mu)}
+.key{display:grid;grid-template-columns:22px 1fr;gap:10px;margin:10px 0;align-items:start}.key i{display:block;margin-top:5px}
+.tag{display:inline-block;border:1px solid var(--ln);border-radius:8px;padding:1px 9px;margin:0 6px 6px 0;font-size:12px;background:var(--bg)}
+.go{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 0;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.go:hover{text-decoration:underline}
+.ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--s)*1%),var(--ln) 0);flex:none;box-shadow:0 0 28px -4px var(--c)}
+.ring b{width:76px;height:76px;border-radius:50%;background:var(--pn);display:grid;place-items:center;font-size:28px}
+.iss{border:1px solid var(--ln);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+.iss b{display:block}.iss p{margin:4px 0 6px;color:var(--mu);font-size:13px}
+#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.m{padding:9px 13px;border-radius:14px;max-width:92%;overflow-wrap:anywhere;animation:rise .3s both}
+.m.u{align-self:flex-end;background:var(--btng);color:#fff}.m.a{background:var(--bg);border:1px solid var(--ln)}.m.err{color:var(--bad)}
+#ask{display:flex;gap:8px}#ask textarea{flex:1;resize:none;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:8px}
+@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}aside{border-left:0;border-top:1px solid var(--ln);min-height:480px}.hr{margin-left:0}#empty h2{font-size:30px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style></head>
+<body>
+<header>
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#5ab0ff" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="22" cy="9" r="3"/><circle cx="12" cy="22" r="3"/><path d="M9 7l10 1.5M8 9l3 10M20 12l-6 8"/></svg>RepoVisor</div>
+  <form id="f"><input id="url" placeholder="https://github.com/owner/repo" aria-label="GitHub repository URL" required><button class="btn" id="go">Map this repo</button></form>
+  <div class="hr"><span class="pill" id="ai">checking AI</span><button class="hbtn" id="theme">Dark mode</button></div>
+</header>
+<main>
+<section class="stage">
+  <div id="stats" hidden></div>
+  <div class="bar" id="bar" hidden>
+    <div class="seg" id="view"><button data-m="folders">Folders</button><button data-m="files" class="on">Files</button></div>
+    <select id="col" aria-label="Color by"><option value="folder">Color: by folder</option><option value="health">Color: by health</option></select>
+    <select id="lay" aria-label="Layout"><option value="cluster">Layout: grouped</option><option value="layers">Layout: layers</option><option value="circle">Layout: circle</option></select>
+    <input id="q" type="search" placeholder="Find a file…" aria-label="Find a file">
+    <label><input type="checkbox" id="hT"> hide tests</label><label><input type="checkbox" id="hI"> hide unconnected</label>
+    <button class="ghost" id="fit">Fit view</button>
+  </div>
+  <div class="cv">
+    <div id="cy"></div><div id="legend"></div>
+    <div id="empty">
+<svg class="hero" viewBox="0 0 220 120" width="220" height="120" fill="none"><defs><linearGradient id="hg"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs><path class="fl" stroke="url(#hg)" stroke-width="1.8" d="M30 30L100 60L180 25M100 60L70 100M100 60L170 95M180 25L170 95"/><circle class="pu" cx="30" cy="30" r="8" fill="#22d3ee"/><circle class="pu" style="animation-delay:.5s" cx="100" cy="60" r="13" fill="#a78bfa"/><circle class="pu" style="animation-delay:1s" cx="180" cy="25" r="8" fill="#f472b6"/><circle class="pu" style="animation-delay:1.5s" cx="70" cy="100" r="7" fill="#fbbf24"/><circle class="pu" style="animation-delay:2s" cx="170" cy="95" r="9" fill="#34d399"/></svg>
+<h2>See how a codebase fits together</h2><p>Paste a public GitHub repository above. RepoVisor draws a living map of which files depend on which, flags risky structure, and answers questions about the code.</p>
+<div class="chips"><button class="chip" data-ex="https://github.com/expressjs/express">expressjs/express</button><button class="chip" data-ex="https://github.com/pallets/click">pallets/click</button><button class="chip" data-ex="https://github.com/sindresorhus/got">sindresorhus/got</button></div>
+<div class="feat"><div style="--c:#22d3ee"><b>Map</b>Interactive dependency graph</div><div style="--c:#fbbf24"><b>Check</b>Health score and risky files</div><div style="--c:#34d399"><b>Ask</b>Questions answered by Groq AI</div></div></div>
+    <div id="tip"></div>
+    <div id="busy" hidden></div>
+  </div>
+</section>
+<aside>
+  <nav id="tabs"><button data-t="about" class="on">About graph</button><button data-t="details">Details</button><button data-t="quality">Quality</button><button data-t="ask">Ask AI</button></nav>
+  <div class="pane on" id="p-about">
+    <h3>How to read this graph</h3><p class="mu" style="margin:0">It is a map of imports. Each shape is a piece of code; each line shows one piece using another.</p>
+    <div class="key"><i class="dot" style="background:var(--dep)"></i><div><b>Circle = a file</b> (or a folder in Folders view). Labels appear as you zoom in.</div></div>
+    <div class="key"><svg width="18" height="12"><path d="M0 6h13M10 2l5 4-5 4" stroke="#8fa5ba" fill="none" stroke-width="1.5"/></svg><div><b>Arrow A → B</b> means A imports B. A depends on B.</div></div>
+    <div class="key"><i class="dot" style="width:16px;height:16px;background:var(--mu)"></i><div><b>Bigger circle = more files depend on it.</b> Big ones are core modules: changing them affects many others.</div></div>
+    <div class="key"><i class="dot" style="background:#a493ff"></i><div><b>Color</b> shows the folder. Switch to “by health” for green (fine), amber (500+ lines) and red (circular).</div></div>
+    <div class="key"><i class="dot" style="background:none;border:3px solid var(--bad)"></i><div><b>Red ring and red lines</b> mark circular dependencies: files that import each other in a loop.</div></div>
+    <div class="key"><svg width="18" height="12"><path d="M0 6h16" stroke="#5ab0ff" stroke-width="3"/></svg><div><b>Click a file</b>: blue lines go to what it uses, <span style="color:var(--rev)">amber</span> lines come from what uses it. Everything else fades.</div></div>
+    <h4>Tips</h4><p class="mu" style="margin:0">Start in Folders view for the big picture, then double-check a folder by clicking it and picking a file. Scroll to zoom, drag the background to pan, drag a circle to move it. Numbers on folder lines count how many imports cross between two folders.</p>
+  </div>
+  <div class="pane" id="p-details"><p class="mu">Click any circle in the graph to see what it imports and what imports it.</p></div>
+  <div class="pane" id="p-quality"><p class="mu">Map a repository to see its quality check.</p></div>
+  <div class="pane" id="p-ask">
+    <div id="log"><div class="m a">Ask anything about the mapped repository, for example how it is structured or which files are risky to change.</div></div>
+    <div class="chips" id="sug" style="justify-content:flex-start"><button class="chip">Give me an architecture overview</button><button class="chip">Which files are riskiest to change?</button><button class="chip">How do I fix the circular dependencies?</button></div>
+    <div id="ask"><textarea id="qa" rows="2" placeholder="Ask about this codebase…"></textarea><button class="btn" id="send">Ask</button></div>
+  </div>
+</aside>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const PAL=['#22d3ee','#a78bfa','#f472b6','#fbbf24','#34d399','#fb923c','#60a5fa','#a3e635','#fb7185','#c084fc'];
+const base=p=>p.split('/').pop(),md=t=>esc(t).replace(/```(?:\w+)?\n?([\s\S]*?)```/g,'<pre>$1</pre>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+let D=null,cy=null,mode='files',hist=[],after=null;
+
+fetch('/api/health').then(r=>r.json()).then(h=>{$('#ai').textContent=h.groq?'Groq AI ready':'Add GROQ_API_KEY to enable AI';$('#ai').dataset.ok=h.groq}).catch(()=>$('#ai').textContent='server offline');
+
+function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t))}
+$('#tabs').onclick=e=>e.target.dataset.t&&tab(e.target.dataset.t);
+function busy(t,err){const b=$('#busy');b.hidden=!t;b.innerHTML=t?(err?'':'<span class="spin"></span>')+esc(t):'';b.className=err?'err':''}
+
+function initCy(){
+  if(cy)return;
+  cy=cytoscape({container:$('#cy'),wheelSensitivity:.25,minZoom:.05,maxZoom:4,style:[
+    {selector:'node',style:{'background-color':'data(c)',width:'data(sz)',height:'data(sz)',label:'data(label)',color:css('--tx'),'font-size':10,'font-family':'JetBrains Mono, monospace','text-valign':'bottom','text-margin-y':3,'min-zoomed-font-size':8,'text-outline-color':css('--pn'),'text-outline-width':2,'border-width':1.5,'border-color':css('--pn')}},
+    {selector:'node.grp',style:{shape:'round-rectangle','background-opacity':.07,'border-color':'data(c)','border-opacity':.45,'border-width':1,'text-valign':'top','font-size':12,'font-family':'Bricolage Grotesque, sans-serif','font-weight':600,padding:16,'min-zoomed-font-size':0,color:'data(c)','text-outline-width':0}},
+    {selector:'node.cyc',style:{'border-color':css('--bad'),'border-width':3}},
+    {selector:'edge',style:{width:'data(w)','line-color':css('--mu'),'target-arrow-color':css('--mu'),'target-arrow-shape':'triangle','curve-style':'bezier','arrow-scale':.8,opacity:.4,label:e=>e.data('n')||'','font-size':9,color:css('--mu'),'text-background-color':css('--pn'),'text-background-opacity':.85,'text-background-padding':2}},
+    {selector:'edge.cyc',style:{'line-color':css('--bad'),'target-arrow-color':css('--bad'),opacity:.9}},
+    {selector:'.faded',style:{opacity:.1,'text-opacity':0}},
+    {selector:'edge.dep',style:{'line-color':css('--dep'),'target-arrow-color':css('--dep'),opacity:1,width:2.4}},
+    {selector:'edge.rev',style:{'line-color':css('--rev'),'target-arrow-color':css('--rev'),opacity:1,width:2.4}},
+    {selector:'node.sel',style:{'border-color':css('--tx'),'border-width':3}},
+    {selector:'node.match',style:{'border-color':css('--rev'),'border-width':3}}]});
+  cy.on('tap','node',e=>!e.target.hasClass('grp')&&select(e.target));
+  cy.on('tap',e=>e.target===cy&&clearSel());
+}
+const recolor=()=>cy&&cy.nodes().forEach(n=>n.data('c',$('#col').value==='health'&&n.data('ch')?n.data('ch'):n.data('cf')));
+
+function render(){
+  if(!D)return;
+  const hT=$('#hT').checked,hI=$('#hI').checked,lay=$('#lay').value,els=[];
+  if(mode==='folders'){
+    const g=Object.create(null),w=Object.create(null);
+    D.nodes.forEach(n=>{const o=g[n.group]??={files:0,cyc:false,i:Object.keys(g).length};o.files++;o.cyc=o.cyc||n.scc>=0});
+    D.edges.forEach(([a,b])=>{const A=D.nodes[a].group,B=D.nodes[b].group;if(A!==B)w[A+'\t'+B]=(w[A+'\t'+B]||0)+1});
+    for(const k in g)els.push({data:{id:k,label:k+' · '+g[k].files,sz:24+Math.sqrt(g[k].files)*9,cf:PAL[g[k].i%10],ch:g[k].cyc?css('--bad'):css('--ok')},classes:g[k].cyc?'cyc':''});
+    for(const k in w){const[A,B]=k.split('\t');els.push({data:{id:k,source:A,target:B,w:1+Math.min(Math.log2(w[k]+1)*1.4,9),n:String(w[k])}})}
+  }else{
+    const keep=D.nodes.filter(n=>!(hT&&n.test)&&!(hI&&!n.in&&!n.out)),ks=new Set(keep.map(n=>n.id)),gs=Object.create(null);
+    D.nodes.forEach(n=>gs[n.group]??=Object.keys(gs).length);
+    if(lay==='cluster')[...new Set(keep.map(n=>n.group))].forEach(g=>els.push({data:{id:'p:'+g,label:g,cf:PAL[gs[g]%10],sz:1},classes:'grp'}));
+    keep.forEach(n=>els.push({data:{id:n.id,label:base(n.id),sz:12+Math.min(n.in,25)*1.6,cf:PAL[gs[n.group]%10],ch:n.scc>=0?css('--bad'):n.lines>500?css('--rev'):css('--ok'),...(lay==='cluster'&&{parent:'p:'+n.group})},classes:n.scc>=0?'cyc':''}));
+    D.edges.forEach(([a,b])=>{const A=D.nodes[a],B=D.nodes[b];if(ks.has(A.id)&&ks.has(B.id))els.push({data:{id:a+'>'+b,source:A.id,target:B.id,w:1.3},classes:A.scc>=0&&A.scc===B.scc?'cyc':''})});
+  }
+  initCy();cy.elements().remove();cy.add(els);recolor();clearSel();legend();
+  const L={cluster:{name:'fcose',randomize:true,animate:true,animationDuration:850,animationEasing:'ease-out-cubic',nodeRepulsion:12000,idealEdgeLength:90,nestingFactor:.15,packComponents:true,padding:30},layers:{name:'breadthfirst',directed:true,spacingFactor:1.05,padding:30,animate:true,animationDuration:850,animationEasing:'ease-out-cubic'},circle:{name:'circle',padding:30,animate:true,animationDuration:850,animationEasing:'ease-out-cubic'}}[lay];
+  const l=cy.layout(L);l.one('layoutstop',()=>{if(after){const f=after;after=null;f()}});l.run();
+}
+
+function legend(){
+  const el=$('#legend'),h=$('#col').value==='health',gs=[...new Set(D.nodes.map(n=>n.group))];
+  const row=(c,t,ring)=>`<div><i class="dot" style="background:${ring?'none':c};${ring?'border:3px solid '+c:''}"></i>${t}</div>`;
+  el.innerHTML=(h?row(css('--ok'),'Healthy')+row(css('--rev'),'Over 500 lines')+row(css('--bad'),'In a circular dependency'):gs.slice(0,8).map((g,i)=>row(PAL[i%10],esc(g))).join('')+(gs.length>8?`<div class="mu">+${gs.length-8} more folders</div>`:''))+`<div class="mu" style="margin-top:6px">Bigger = more files depend on it</div>`;
+  el.style.display='block';
+}
+
+function clearSel(){if(!cy)return;cy.elements().removeClass('faded dep rev sel')}
+function select(n){
+  clearSel();const o=n.outgoers(),i=n.incomers();
+  cy.elements().not(n).not(o).not(i).not('.grp').addClass('faded');
+  o.edges().addClass('dep');i.edges().addClass('rev');n.addClass('sel');
+  mode==='files'?fileDetails(n.id()):folderDetails(n.id());tab('details');
+}
+const list=a=>a.length?a.map(p=>`<button class="go" data-go="${esc(p)}" title="${esc(p)}">${esc(p)}</button>`).join(''):'<span class="mu">None</span>';
+function fileDetails(id){
+  const n=D.nodes.find(x=>x.id===id),ins=D.edges.filter(([,b])=>D.nodes[b].id===id).map(([a])=>D.nodes[a].id),outs=D.edges.filter(([a])=>D.nodes[a].id===id).map(([,b])=>D.nodes[b].id);
+  $('#p-details').innerHTML=`<h3>${esc(base(id))}</h3><div class="mono mu" style="margin-bottom:10px;overflow-wrap:anywhere">${esc(id)}</div>
+  <span class="tag">${n.lines} lines</span><span class="tag">folder: ${esc(n.group)}</span><span class="tag">used by ${n.in}</span><span class="tag">imports ${n.out}</span>${n.scc>=0?'<span class="tag" style="color:var(--bad);border-color:var(--bad)">circular dependency</span>':''}${n.lines>500?'<span class="tag" style="color:var(--rev);border-color:var(--rev)">large file</span>':''}
+  <h4>Imports (what this file uses)</h4>${list(outs)}<h4>Imported by (what uses this file)</h4>${list(ins)}
+  ${n.ext.length?`<h4>External packages</h4>${n.ext.map(e=>`<span class="tag">${esc(e)}</span>`).join('')}`:''}
+  <p><button class="btn" id="exp">Explain this file with AI</button></p>`;
+  $('#exp').onclick=()=>{tab('ask');ask(`Explain what ${id} does, what it depends on, and what could break if I change it.`)};
+}
+function folderDetails(g){
+  const fs=D.nodes.filter(n=>n.group===g).sort((a,b)=>b.in-a.in);
+  $('#p-details').innerHTML=`<h3>${esc(g)}</h3><span class="tag">${fs.length} files</span><span class="tag">${fs.reduce((s,n)=>s+n.lines,0)} lines</span>
+  <h4>Most depended-on files (click to open in Files view)</h4>${list(fs.slice(0,20).map(n=>n.id))}`;
+}
+function focusFile(id){
+  const go=()=>{const n=cy.getElementById(id);if(n.nonempty()){select(n);cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),1.2)},{duration:300})}};
+  if(mode!=='files'){after=go;setMode('files')}else go();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)focusFile(b.dataset.go)});
+
+function setMode(m){mode=m;document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));render()}
+$('#view').onclick=e=>e.target.dataset.m&&setMode(e.target.dataset.m);
+$('#col').onchange=()=>{recolor();legend()};
+['#lay','#hT','#hI'].forEach(s=>$(s).onchange=render);
+$('#fit').onclick=()=>cy&&cy.animate({fit:{padding:30}},{duration:250});
+$('#q').oninput=e=>{
+  if(!cy)return;const v=e.target.value.trim().toLowerCase();cy.elements().removeClass('match faded');if(!v)return;
+  const m=cy.nodes().filter(n=>!n.hasClass('grp')&&n.id().toLowerCase().includes(v));
+  cy.elements().not(m).not('.grp').addClass('faded');m.addClass('match');if(m.length)cy.animate({fit:{eles:m,padding:90}},{duration:250});
+};
+
+function stats(){
+  const c=new Set(D.nodes.filter(n=>n.scc>=0).map(n=>n.scc)).size;
+  $('#stats').innerHTML=[[D.nodes.length,'files'],[D.edges.length,'dependencies'],[c,'circular groups'],[D.quality.score+'/100','health score']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')+`<div style="margin-left:auto;text-align:right"><b style="font-size:16px">${esc(D.name)}</b><span>${D.externals.slice(0,4).map(e=>esc(e[0])).join(', ')}</span></div>`;
+  $('#stats').hidden=$('#bar').hidden=false;
+}
+function renderQuality(){
+  const q=D.quality,c=q.score>=80?'--ok':q.score>=55?'--rev':'--bad',sc={high:'--bad',med:'--rev',low:'--dep'};
+  $('#p-quality').innerHTML=`<div style="display:flex;gap:16px;align-items:center"><div class="ring" style="--s:${q.score};--c:var(${c})"><b>${q.score}</b></div><div><h3>${q.score>=80?'Healthy structure':q.score>=55?'Needs attention':'Hard to maintain'}</h3><span class="mu">Score out of 100, based on loops, file size and coupling.</span></div></div>`+
+  (q.issues.length?q.issues.map(i=>`<div class="iss" style="--c:var(${sc[i.sev]})"><b>${esc(i.title)}</b><p>${esc(i.detail)}</p>${list(i.files)}</div>`).join(''):'<p class="mu">No structural problems found.</p>');
+}
+
+async function load(url){
+  $('#go').disabled=true;busy('Cloning and analysing the repository. Large repos can take up to a minute…');
+  try{
+    const r=await fetch('/api/index',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error||'Something went wrong');
+    D=j;hist=[];$('#log').innerHTML='<div class="m a">Repository mapped. Ask me anything about it.</div>';
+    $('#empty').hidden=true;mode=D.nodes.length>90?'folders':'files';stats();renderQuality();
+    document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+    busy();render();tab('about');$('#p-details').innerHTML='<p class="mu">Click any circle in the graph to see what it imports and what imports it.</p>';
+  }catch(e){busy(e.message,true)}finally{$('#go').disabled=false}
+}
+$('#f').onsubmit=e=>{e.preventDefault();load($('#url').value.trim())};
+$('#empty').onclick=e=>{const u=e.target.dataset.ex;if(u){$('#url').value=u;load(u)}};
+
+function add(c,t){const m=document.createElement('div');m.className='m '+c;m.textContent=t;$('#log').append(m);m.scrollIntoView({block:'end'});return m}
+async function ask(q){
+  q=q.trim();if(!q)return;if(!D)return add('a err','Map a repository first.');
+  add('u',q);const m=add('a','Thinking…');$('#send').disabled=true;
+  try{
+    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:D.id,question:q,history:hist})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error);
+    m.innerHTML=md(j.answer);hist.push({role:'user',content:q},{role:'assistant',content:j.answer});
+  }catch(e){m.classList.add('err');m.textContent=e.message}finally{$('#send').disabled=false}
+}
+$('#send').onclick=()=>{ask($('#qa').value);$('#qa').value=''};
+$('#qa').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#send').click()}};
+$('#sug').onclick=e=>e.target.classList.contains('chip')&&ask(e.target.textContent);
+</script><script>
+(function(){
+  const set=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('rv-theme2',t)}catch{}$('#theme').textContent=t==='dark'?'Light mode':'Dark mode'};
+  let t='dark';try{t=localStorage.getItem('rv-theme2')||'dark'}catch{}
+  set(t);
+  $('#theme').onclick=()=>{set(document.documentElement.dataset.theme==='dark'?'light':'dark');if(cy){cy.destroy();cy=null}render()};
+})();
+</script><script>
+(function(){
+  const _i=initCy,_s=stats,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  initCy=function(){
+    if(cy)return;_i();const tip=$('#tip'),box=$('#cy');
+    cy.style().selector('node').style({'underlay-color':'data(c)','underlay-opacity':.25,'underlay-padding':7})
+      .selector('node.grp').style({'underlay-opacity':0})
+      .selector('node.cyc').style({'underlay-color':css('--bad'),'underlay-opacity':.5,'underlay-padding':10})
+      .selector('node.sel').style({'underlay-color':css('--tx'),'underlay-opacity':.35,'underlay-padding':14})
+      .selector('node.faded').style({'underlay-opacity':0})
+      .selector('edge.dep').style({'line-style':'dashed','line-dash-pattern':[9,6],'underlay-color':css('--dep'),'underlay-opacity':.22,'underlay-padding':4})
+      .selector('edge.rev').style({'line-style':'dashed','line-dash-pattern':[9,6],'underlay-color':css('--rev'),'underlay-opacity':.22,'underlay-padding':4})
+      .selector('edge.cyc').style({'line-style':'dashed','line-dash-pattern':[7,5]})
+      .selector('.dim').style({opacity:.15}).update();
+    cy.on('mouseover','node',e=>{
+      const n=e.target;if(n.hasClass('grp'))return;box.style.cursor='pointer';
+      if(!cy.$('.sel').length)cy.elements().not(n.closedNeighborhood()).not('.grp').addClass('dim');
+      const d=mode==='files'?D.nodes.find(x=>x.id===n.id()):null;
+      tip.innerHTML=d?`<b>${esc(base(d.id))}</b><br><span class="mu">${esc(d.id)}</span><br>${d.lines} lines · used by ${d.in} · imports ${d.out}`:`<b>${esc(n.id())}</b><br>${D.nodes.filter(x=>x.group===n.id()).length} files · click for details`;
+      tip.style.display='block';
+    });
+    cy.on('mousemove','node',e=>{const p=e.renderedPosition;tip.style.left=Math.max(8,Math.min(p.x+16,box.clientWidth-250))+'px';tip.style.top=(p.y+16)+'px'});
+    cy.on('mouseout','node',()=>{box.style.cursor='';cy.elements().removeClass('dim');tip.style.display='none'});
+    cy.on('tap','node',()=>cy.elements().removeClass('dim'));
+  };
+  let off=0;
+  (function tick(){
+    if(cy&&!calm&&!document.hidden){off-=.7;let e=cy.edges('.dep,.rev');const c=cy.edges('.cyc');if(c.length<120)e=e.union(c);if(e.length)cy.batch(()=>e.style('line-dash-offset',off))}
+    requestAnimationFrame(tick);
+  })();
+  stats=function(){
+    _s();
+    document.querySelectorAll('#stats b').forEach(b=>{
+      const m=/^(\d+)(.*)$/.exec(b.textContent);if(!m||calm)return;const to=+m[1],t0=performance.now();
+      (function f(t){const k=Math.min(1,(t-t0)/900);b.textContent=Math.round(to*(1-Math.pow(1-k,3)))+m[2];if(k<1)requestAnimationFrame(f)})(t0);
+    });
+  };
+})();
+</script></body></html>
+
+
